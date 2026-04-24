@@ -1,12 +1,12 @@
 if host_machine.system() == 'linux'
-    subdir('test')
+    subdir('test', if_found : dep_argp)
     subdir('xc3028-firmware')
     if have_i2c_dev
         subdir('rds-saa6588')
     endif
 endif
 
-subdir('decode_tm6000')
+subdir('decode_tm6000', if_found : dep_argp)
 
 if have_gconv
     subdir('gconv', if_found : [dep_jis, dep_jisx0213])

@@ -45,7 +45,6 @@ common_arguments = [
     '-Wno-psabi',
     '-D_GNU_SOURCE',
     '-DPROMOTED_MODE_T=int',
-    '-DENABLE_NLS',
     '-DGETSUBOPT_IGNORE_COMMA_IN_BRACKET',
     '-include', meson.current_build_dir() / 'config.h',
 ]
@@ -68,7 +67,7 @@ v4l2_utils_incdir_arr = [
     'lib' / 'include',
 ]
 
-if host_machine.system() == 'linux'
+if host_machine.system() == 'linux' or host_machine.system() == 'android'
     v4l2_utils_incdir_arr += 'include'
 elif host_machine.system() == 'freebsd'
     v4l2_utils_incdir_arr += 'contrib/freebsd/include'
@@ -124,7 +123,7 @@ dep_jsonc = dependency('json-c', required : get_option('v4l2-tracer'), version :
 dep_libdl = cc.find_library('dl')
 dep_libelf = cc.find_library('elf', required : get_option('bpf'))
 dep_libm = cc.find_library('m')
-dep_librt = cc.find_library('rt')
+dep_librt = cc.find_library('rt', required: host_machine.system() != 'android')
 dep_qt6 = dependency('qt6', modules: ['Core', 'Gui', 'Widgets', 'Core5Compat'], required: false)
 if dep_qt6.found()
   dep_qt_opengl = dependency('qt6', modules: ['OpenGL', 'OpenGLWidgets'],
@@ -193,7 +192,7 @@ endif
 if cc.has_function('argp_parse')
     dep_argp = dependency('', required : false)
 else
-    dep_argp = cc.find_library('argp')
+    dep_argp = cc.find_library('argp', required : false)
 endif
 
 if cc.has_function('strerrorname_np')
@@ -230,7 +229,11 @@ size_t iconv (iconv_t cd, char * *inbuf, size_t *inbytesleft, char * *outbuf, si
     endif
 endif
 
-dep_intl = dependency('intl')
+dep_intl = dependency('intl', required : false)
+
+if dep_intl.found()
+    common_arguments += ['-DENABLE_NLS']
+endif
 
 have_gconv = cc.has_header('gconv.h', required : get_option('gconv'))
 
@@ -429,11 +432,11 @@ subdir('v4l-utils-po')
 
 subdir('lib')
 
+ir_bpf_enabled = false
+
 if get_option('v4l-utils')
     subdir('utils')
     subdir('contrib')
-else
-    ir_bpf_enabled = false
 endif
 
 subdir('doc')
